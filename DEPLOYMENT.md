@@ -1,150 +1,129 @@
-# Deploy de Produção — Runbook para Codex
+# Deploy de Produção — servidor Windows próprio
 
-Este repositório foi preparado para um go-live em **GitHub + Vercel + Supabase**. O Codex deve executar os passos abaixo sem reconstruir a aplicação nem reintroduzir componentes removidos do protótipo.
+Este runbook substitui o deploy em Vercel. A aplicação continua em GitHub + Supabase, mas será executada em um computador ou servidor Windows da empresa. Não publicar com `NEXT_PUBLIC_DEMO_MODE=true` e não salvar credenciais no repositório.
 
-## 0. Pré-requisitos externos
+## 0. Pré-requisitos
 
-Antes do deploy, devem existir:
+- host Windows dedicado ou mantido ligado durante todo o período de operação;
+- DNS corporativo para o domínio final, por exemplo `garantia.suaempresa.com`;
+- certificado TLS válido para o domínio (ou PKI corporativa confiada por todos os computadores da rede);
+- Node.js 24 e npm 11 instalados para a conta de serviço que executará a aplicação;
+- proxy reverso HTTPS, como Caddy ou IIS, encaminhando somente para `127.0.0.1:3000`;
+- acesso de saída HTTPS do host para `*.supabase.co`;
+- projeto Supabase de produção e e-mail corporativo do primeiro administrador.
 
-- um repositório GitHub corporativo;
-- um projeto Supabase de produção;
-- um projeto Vercel conectado ao repositório;
-- domínio final da aplicação;
-- um e-mail corporativo para o primeiro administrador.
+Não exponha a porta `3000` à rede. O único acesso externo deve passar pelo proxy HTTPS.
 
-Credenciais nunca devem ser commitadas. Use apenas variáveis de ambiente do provedor.
+## 1. Código e lockfile
 
-## 1. Instalação e lockfile
+No computador que fará o build, clone o repositório e execute:
 
-```bash
-nvm use
+```powershell
+nvm use 24
 npm install
 npm run check
+git add package-lock.json
+git commit -m "Add npm lockfile"
+git push origin main
 ```
 
-Commitar o `package-lock.json` criado pelo `npm install`. Depois disso, CI e deploy devem preferir `npm ci`.
+Depois que `package-lock.json` estiver versionado, use `npm ci` nos servidores e na CI.
 
 ## 2. Banco de dados
 
-Instalar/autenticar a Supabase CLI e vincular o projeto:
+O projeto Supabase de produção é `pantenvoqauaamgwjabg`. As migrations iniciais foram executadas pelo SQL Editor e precisam ser reconciliadas pela CLI antes de qualquer `db push` futuro:
 
-```bash
+```powershell
 supabase login
-supabase link --project-ref <PROJECT_REF>
+supabase link --project-ref pantenvoqauaamgwjabg
+supabase migration repair --status applied 202608130001 202608130002
 supabase migration list
 supabase db push --dry-run
-supabase db push
 ```
 
-**Não usar `--include-seed` em produção.** Os dados mestres obrigatórios (filiais e fabricantes iniciais) estão em migration versionada.
-
-A migration cria:
-
-- tabelas operacionais e fatos;
-- índices;
-- views analíticas;
-- perfis e papéis;
-- RLS por filial;
-- trilha de auditoria;
-- bucket privado `imports`;
-- dados mestres mínimos.
+`migration repair` apenas registra o histórico confirmado; não executa SQL. Não usar `--include-seed` em produção. Para toda alteração futura, criar uma nova migration, revisar o `--dry-run` e então usar `supabase db push`.
 
 ## 3. Primeiro administrador
 
-1. Criar/convidar o usuário no Supabase Auth.
-2. Copiar `supabase/bootstrap_admin.sql.example` para um arquivo temporário fora do Git, ajustar o e-mail e executar no SQL Editor do projeto.
-3. Validar que `profiles.role = 'admin'` e `profiles.active = true`.
+1. Criar ou convidar o usuário no Supabase Auth.
+2. Copiar `supabase/bootstrap_admin.sql.example` para um arquivo temporário fora do Git, ajustar o e-mail e executar no SQL Editor.
+3. Confirmar `profiles.role = 'admin'` e `profiles.active = true`.
 
-## 4. Variáveis de ambiente
+## 4. Variáveis de produção
 
-Cadastrar no Vercel para **Production**:
+No host, crie `C:\ANCORA\gestao-nacional-garantia\.env.production` com permissões apenas para Administradores e para a conta de serviço. Nunca copie esse arquivo para Git, e-mail, chat ou logs.
 
 ```env
+NODE_ENV=production
 NEXT_PUBLIC_DEMO_MODE=false
 NEXT_PUBLIC_APP_URL=https://SEU-DOMINIO
-NEXT_PUBLIC_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+NEXT_PUBLIC_SUPABASE_URL=https://pantenvoqauaamgwjabg.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...
 MAX_IMPORT_MB=15
 MAX_IMPORT_ROWS=50000
 ```
 
-`SUPABASE_SERVICE_ROLE_KEY` é server-only. Nunca usar prefixo `NEXT_PUBLIC_` para essa chave.
+`SUPABASE_SERVICE_ROLE_KEY` é somente do servidor. Não usar prefixo `NEXT_PUBLIC_` e não a informar ao proxy reverso ou ao navegador.
 
-Também configurar `NEXT_PUBLIC_DEMO_MODE=true` somente quando for desejado um ambiente Preview sem dados reais. Para um Preview integrado ao banco, usar um projeto/branch Supabase separado.
+Exemplo de ACL, ajustando a conta de serviço corporativa:
 
-## 5. Auth URLs
+```powershell
+icacls .env.production /inheritance:r
+icacls .env.production /grant:r "Administrators:F" "DOMINIO\conta-servico:R"
+```
 
-No Supabase Auth:
+## 5. Build e execução local
 
-- Site URL: domínio de produção;
-- Redirect URL: `https://SEU-DOMINIO/auth/callback`;
-- se houver Preview integrado, adicionar apenas os padrões/URLs de preview necessários.
+Use um diretório sem permissão de escrita para usuários comuns, por exemplo `C:\ANCORA\gestao-nacional-garantia`:
 
-## 6. Gate antes do deploy
-
-Com as variáveis reais carregadas no shell:
-
-```bash
-NODE_ENV=production npm run preflight:prod
-npm run lint
-npm run typecheck
+```powershell
+git clone https://github.com/wesleysilvalogisticanacional/gestao-nacional-garantia.git C:\ANCORA\gestao-nacional-garantia
+cd C:\ANCORA\gestao-nacional-garantia
+nvm use 24
+npm ci
+$env:NODE_ENV = 'production'
+npm run check:prod
 npm run build
+npm run start:onprem
 ```
 
-O `preflight:prod` falha se o modo demo estiver ligado, se faltarem chaves críticas ou se a URL de produção não usar HTTPS.
+O processo deve responder somente em `http://127.0.0.1:3000`. Pare o teste com `Ctrl+C` antes de configurá-lo como serviço/tarefa de inicialização.
 
-## 7. Primeiro deploy
+## 6. HTTPS e proxy reverso
 
-Via integração Git/Vercel:
+Copie `infra/onprem/Caddyfile.example` para a configuração do Caddy, substitua `SEU-DOMINIO` e reinicie o proxy. Para um domínio público, o Caddy pode emitir certificado automaticamente quando DNS e portas 80/443 estiverem corretamente direcionados. Em rede interna, use certificado da PKI corporativa; `tls internal` só é aceitável se a CA do Caddy estiver instalada e confiada em todos os clientes.
 
-1. abrir PR;
-2. aguardar CI verde;
-3. validar Preview;
-4. merge em `main`;
-5. promover/validar deployment Production.
+No Supabase Auth configure:
 
-Alternativamente, se a política da empresa permitir CLI:
+- Site URL: `https://SEU-DOMINIO`;
+- Redirect URL: `https://SEU-DOMINIO/auth/callback`.
 
-```bash
-vercel --prod
+## 7. Inicialização automática e atualização
+
+Crie uma tarefa agendada ou serviço Windows sob uma conta de serviço restrita para executar `scripts\start-onprem.cmd` com diretório inicial `C:\ANCORA\gestao-nacional-garantia`. O processo precisa iniciar no boot e ser reiniciado após falha. Não o execute como usuário administrador interativo.
+
+Para atualizar, com janela de manutenção definida:
+
+```powershell
+git pull --ff-only origin main
+npm ci
+$env:NODE_ENV = 'production'
+npm run check:prod
+npm run build
+# reinicie somente o serviço/tarefa da aplicação após o build aprovado
 ```
 
-## 8. Carga inicial de dados
+Mantenha o último commit saudável identificado para rollback. Caso uma versão falhe, faça `git checkout <commit-saudavel>`, execute `npm ci`, `npm run build` e reinicie o serviço. Para banco, nunca edite migration aplicada: crie migration corretiva.
 
-A tela `/garantia/importacao` aceita os templates em `templates/` e exige perfil `admin`.
+## 8. Gate de go-live
 
-Ordem recomendada:
+Antes de liberar usuários, validar:
 
-1. compras;
-2. vendas;
-3. garantias;
-4. contas a receber;
-5. produtividade.
-
-Sempre executar **Validar** antes de **Confirmar importação**. Arquivos confirmados são armazenados no bucket privado e cada lote gera registro em `import_batches` e `audit_logs`.
-
-## 9. Smoke test de go-live
-
-Validar obrigatoriamente:
-
-- `/api/health` retorna `ok: true` e `mode: production`;
-- usuário não autenticado é redirecionado para `/login`;
-- admin acessa todas as filiais;
-- gestor de filial só enxerga suas `branch_ids`;
-- exportação Excel respeita RLS;
-- usuário não-admin recebe 403 na API de importação;
-- arquivo inválido não cria fatos;
-- arquivo duplicado não duplica fatos;
-- Contas a Receber, Índice de Garantia e Produtividade abrem pelo hub;
-- dashboard funciona em desktop e menu mobile abre/fecha corretamente;
-- logout encerra sessão;
-- nenhuma tela de produção exibe dados mockados.
-
-## 10. Rollback
-
-Aplicação: promover novamente o último deployment saudável no Vercel.
-
-Banco: **não editar migration já aplicada**. Criar nova migration reversiva/corretiva, revisar em Preview/Staging e aplicar com `supabase db push`.
-
-Antes de cargas ou migrations de alto impacto, confirmar a política corporativa de backup/PITR e retenção.
+- `https://SEU-DOMINIO/api/health` retorna `ok: true` e `mode: production`;
+- usuário anônimo é redirecionado para `/login`;
+- RLS para admin, gestor nacional, gestor de filial e viewer em pelo menos duas filiais;
+- exportação e API de importação respeitam o escopo;
+- importação inválida não grava fatos; duplicada é idempotente; lote com erro fica `failed`;
+- hub abre Contas a Receber, Índice de Garantia e Produtividade;
+- backup/PITR/retenção do Supabase, monitoramento do host e plano de rollback estão definidos.

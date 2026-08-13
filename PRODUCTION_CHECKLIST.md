@@ -48,7 +48,10 @@
 - [ ] `/api/health` responde 200 e `mode=production`.
 
 ## Infraestrutura e operação
-- [ ] Preview deployment validado antes do Production.
+- [ ] Ambiente interno de homologação ou release candidate validado antes do Production.
+- [ ] Host Windows dedicado, com energia, rede e atualização operacional definidas.
+- [ ] Aplicação configurada para iniciar automaticamente sob uma conta de serviço restrita.
+- [ ] Proxy reverso HTTPS ativo; a porta 3000 não está exposta à rede.
 - [ ] Domínio customizado e HTTPS ativos.
 - [ ] Backup/PITR e retenção definidos.
 - [ ] Observabilidade/logs definidos.

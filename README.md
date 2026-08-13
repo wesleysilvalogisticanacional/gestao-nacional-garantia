@@ -8,7 +8,7 @@ Aplicação de produção derivada dos protótipos de **Contas a Receber**, **Í
 - Tailwind CSS + Recharts + Lucide.
 - Supabase PostgreSQL + Auth + Row Level Security + Storage.
 - GitHub Actions para CI.
-- Vercel ou container Node para deploy.
+- Servidor Windows/Node próprio ou container Node para deploy.
 
 ## Rotas principais
 

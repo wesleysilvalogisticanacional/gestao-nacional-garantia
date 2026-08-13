@@ -1,0 +1,16 @@
+# Domínio público: substitua SEU-DOMINIO pelo DNS corporativo.
+# O Caddy obtém e renova o certificado automaticamente quando o DNS e as portas 80/443
+# apontam para este host.
+SEU-DOMINIO {
+  encode zstd gzip
+  reverse_proxy 127.0.0.1:3000
+}
+
+# Rede exclusivamente interna: use somente se a CA interna do Caddy estiver instalada
+# como confiável em todos os dispositivos clientes, ou substitua por um certificado da PKI.
+#
+# garantia.intra.empresa {
+#   tls internal
+#   encode zstd gzip
+#   reverse_proxy 127.0.0.1:3000
+# }
