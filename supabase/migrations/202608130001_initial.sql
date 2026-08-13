@@ -257,7 +257,7 @@ w as (select date_trunc('month',opened_at)::date month_date,sum(quantity) qty fr
 mi as (select date_trunc('month',p.fact_date)::date month_date,p.manufacturer_id,sum(p.quantity) pqty from public.purchase_facts p group by 1,2),
 wi as (select date_trunc('month',w.opened_at)::date month_date,w.manufacturer_id,sum(w.quantity) wqty from public.warranty_facts w group by 1,2),
 mx as (select mi.month_date,max(case when mi.pqty>0 then coalesce(wi.wqty,0)/mi.pqty*100 else 0 end) selected_index from mi left join wi using(month_date,manufacturer_id) group by mi.month_date)
-select m.month_date,to_char(m.month_date,'Mon') month,case when coalesce(p.qty,0)>0 then coalesce(w.qty,0)/p.qty*100 else 0 end network_index,coalesce(mx.selected_index,0) selected_index from months m left join p using(month_date) left join w using(month_date) left join mx using(month_date) order by m.month_date;
+select m.month_date,to_char(m.month_date,'Mon') as "month",case when coalesce(p.qty,0)>0 then coalesce(w.qty,0)/p.qty*100 else 0 end network_index,coalesce(mx.selected_index,0) selected_index from months m left join p using(month_date) left join w using(month_date) left join mx using(month_date) order by m.month_date;
 
 create or replace view public.v_product_criticality with (security_invoker=true) as
 with p as (select product_id,sum(quantity) purchases_qty from public.purchase_facts where fact_date>=current_date-interval '12 months' group by product_id),
