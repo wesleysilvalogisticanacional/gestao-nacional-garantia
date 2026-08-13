@@ -1,0 +1,2 @@
+supplier,invoice_number,issue_date,due_date,branch_code,total_value,open_balance,responsible,status
+SKF,123456,2026-07-01,2026-07-31,MT,12000.00,12000.00,Garantia Nacional,Aberto

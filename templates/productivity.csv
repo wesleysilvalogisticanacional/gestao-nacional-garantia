@@ -1,0 +1,2 @@
+month,branch_code,entries_qty,entries_value,exits_qty,exits_value,stock_qty,stock_value,target_qty,production_qty,collaborators,business_days
+2026-08-01,MT,1200,180000.00,1450,175000.00,3900,520000.00,1500,1450,3,21

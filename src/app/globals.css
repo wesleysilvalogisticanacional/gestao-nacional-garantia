@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+:root{
+  --ancora-blue:#003A5D;
+  --ancora-blue-2:#075078;
+  --ancora-red:#CE0E2D;
+  --ancora-green:#3DAE2B;
+  --surface:#F4F6F8;
+  --border:#D9E2E7;
+  --text:#183A4E;
+  --muted:#6D7F8A;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body{margin:0;background:var(--surface);color:var(--text);font-family:"Arial Narrow","Roboto Condensed","Segoe UI",Arial,sans-serif}
+button,a,input,select{font:inherit}
+::selection{background:#D9EEF7;color:#003A5D}
+.ancora-card{background:#fff;border:1px solid var(--border);box-shadow:0 7px 24px rgba(0,58,93,.07);border-radius:14px}
+.ancora-card-hover{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.ancora-card-hover:hover{transform:translateY(-2px);box-shadow:0 15px 36px rgba(0,58,93,.12);border-color:#C7D7DF}
+.ancora-scroll::-webkit-scrollbar{height:7px;width:7px}.ancora-scroll::-webkit-scrollbar-thumb{background:#B8C8D0;border-radius:999px}.ancora-scroll::-webkit-scrollbar-track{background:#EEF2F4}
+@keyframes subtlePulse{0%,100%{opacity:1}50%{opacity:.72}}
+.critical-pulse{animation:subtlePulse 1.7s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

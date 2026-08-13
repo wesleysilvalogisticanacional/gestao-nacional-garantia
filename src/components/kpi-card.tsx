@@ -1,0 +1,5 @@
+import type { LucideIcon } from "lucide-react";
+export function KpiCard({label,value,note,icon:Icon,tone="blue"}:{label:string;value:string;note?:string;icon?:LucideIcon;tone?:"blue"|"red"|"green"|"amber"}){
+ const tones={blue:"border-t-[#003A5D] text-[#003A5D] bg-sky-50",red:"border-t-[#CE0E2D] text-[#CE0E2D] bg-red-50",green:"border-t-[#3DAE2B] text-[#2E8D24] bg-green-50",amber:"border-t-amber-500 text-amber-700 bg-amber-50"}[tone];
+ return <div className="ancora-card ancora-card-hover border-t-[3px] p-4" style={{borderTopColor:tone==="blue"?"#003A5D":tone==="red"?"#CE0E2D":tone==="green"?"#3DAE2B":"#F59E0B"}}><div className="flex items-start justify-between gap-3"><div><div className="text-[11px] font-semibold uppercase tracking-[.07em] text-slate-500">{label}</div><div className="mt-2 text-2xl font-bold tracking-tight text-[#123D55]">{value}</div>{note&&<div className="mt-1 text-[11px] text-slate-500">{note}</div>}</div>{Icon&&<div className={`grid h-9 w-9 place-items-center rounded-full ${tones}`}><Icon size={18}/></div>}</div></div>
+}

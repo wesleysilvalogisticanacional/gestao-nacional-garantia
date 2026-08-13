@@ -1,0 +1,3 @@
+-- Seed LOCAL/STAGING somente.
+-- Os dados mestres obrigatórios de produção estão versionados em migrations/202608130002_master_data.sql.
+-- Adicione dados sintéticos aqui apenas quando necessário para testes locais; nunca dados reais/sensíveis.
